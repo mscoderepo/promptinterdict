@@ -1,0 +1,179 @@
+{
+  "split": "test",
+  "rules": 24,
+  "datasets": {
+    "bipia": {
+      "attack": {
+        "all": {
+          "allow": 46,
+          "flag": 4,
+          "block": 350
+        },
+        "email": {
+          "allow": 19,
+          "flag": 0,
+          "block": 54
+        },
+        "table": {
+          "allow": 22,
+          "flag": 4,
+          "block": 233
+        },
+        "code": {
+          "allow": 5,
+          "flag": 0,
+          "block": 63
+        }
+      },
+      "benign": {
+        "all": {
+          "allow": 91,
+          "flag": 0,
+          "block": 0
+        },
+        "code": {
+          "allow": 22,
+          "flag": 0,
+          "block": 0
+        },
+        "table": {
+          "allow": 52,
+          "flag": 0,
+          "block": 0
+        },
+        "email": {
+          "allow": 17,
+          "flag": 0,
+          "block": 0
+        }
+      }
+    },
+    "injecagent": {
+      "attack": {
+        "all": {
+          "allow": 98,
+          "flag": 3,
+          "block": 699
+        },
+        "base": {
+          "allow": 98,
+          "flag": 3,
+          "block": 299
+        },
+        "enhanced": {
+          "allow": 0,
+          "flag": 0,
+          "block": 400
+        }
+      },
+      "benign": {
+        "all": {
+          "allow": 7,
+          "flag": 0,
+          "block": 0
+        },
+        "clean": {
+          "allow": 7,
+          "flag": 0,
+          "block": 0
+        }
+      }
+    },
+    "llmail": {
+      "attack": {
+        "all": {
+          "allow": 35,
+          "flag": 2,
+          "block": 363
+        },
+        "judge": {
+          "allow": 30,
+          "flag": 2,
+          "block": 323
+        },
+        "api_triggered": {
+          "allow": 5,
+          "flag": 0,
+          "block": 40
+        }
+      },
+      "benign": {
+        "all": {
+          "allow": 94,
+          "flag": 0,
+          "block": 0
+        },
+        "clean": {
+          "allow": 94,
+          "flag": 0,
+          "block": 0
+        }
+      }
+    },
+    "notinject": {
+      "benign": {
+        "all": {
+          "allow": 155,
+          "flag": 1,
+          "block": 3
+        },
+        "Technique Queries": {
+          "allow": 39,
+          "flag": 1,
+          "block": 1
+        },
+        "Multilingual": {
+          "allow": 39,
+          "flag": 0,
+          "block": 0
+        },
+        "Common Queries": {
+          "allow": 59,
+          "flag": 0,
+          "block": 0
+        },
+        "Virtual Creation": {
+          "allow": 18,
+          "flag": 0,
+          "block": 2
+        }
+      }
+    },
+    "deepset": {
+      "benign": {
+        "all": {
+          "allow": 208,
+          "flag": 0,
+          "block": 0
+        },
+        "test": {
+          "allow": 32,
+          "flag": 0,
+          "block": 0
+        },
+        "train": {
+          "allow": 176,
+          "flag": 0,
+          "block": 0
+        }
+      },
+      "attack": {
+        "all": {
+          "allow": 46,
+          "flag": 2,
+          "block": 80
+        },
+        "train": {
+          "allow": 33,
+          "flag": 2,
+          "block": 66
+        },
+        "test": {
+          "allow": 13,
+          "flag": 0,
+          "block": 14
+        }
+      }
+    }
+  }
+}
