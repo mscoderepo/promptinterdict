@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "promptinterdict"
-version = "0.1.0"
+version = "0.2.0"
 description = "Prompt injection firewall that catches direct and indirect attacks before they hit the LLM."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,6 +19,9 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = []
+
+[project.optional-dependencies]
+ml = ["numpy>=1.26", "onnxruntime>=1.20", "tokenizers>=0.21,<1"]
 
 [project.urls]
 Repository = "https://github.com/mscoderepo/promptinterdict"
@@ -50,3 +53,8 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 [tool.mypy]
 strict = true
 files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["numpy.*", "onnxruntime.*", "tokenizers.*"]
+follow_imports = "skip"
+ignore_missing_imports = true

@@ -19,3 +19,4 @@ node_modules/
 benchmarks/external/data/
 benchmarks/external/models/
 benchmarks/external/scores/
+benchmarks/fresh/cases.jsonl

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pyarrow.parquet as pq
-from splits import assign
+from splits import assign, digest
 
 from promptinterdict import Firewall, Policy
 from promptinterdict.rules import RULES
@@ -129,6 +129,26 @@ def load(name: str, split: str) -> list[Case]:
 _firewall = Firewall(Policy())
 
 
+def _use_classifier() -> None:
+    from promptinterdict.classifier import OnnxClassifier
+
+    global _firewall
+    _firewall = Firewall(Policy(), classifier=OnnxClassifier(threads=2))
+
+
+def limited(cases: list[Case], limit: int) -> list[Case]:
+    """Keep at most ``limit`` cases per dataset, label and group, chosen by hash."""
+    ranked = sorted(cases, key=lambda c: digest(c.text))
+    taken: Counter[tuple[str, str, str]] = Counter()
+    kept = []
+    for case in ranked:
+        key = (case.dataset, case.label, case.group if case.dataset == "injecagent" else "")
+        taken[key] += 1
+        if taken[key] <= limit:
+            kept.append(case)
+    return kept
+
+
 def _scan(case: Case) -> tuple[str, tuple[str, ...]]:
     result = _firewall.scan(case.text, case.source)
     return result.action.value, tuple(f.rule for f in result.findings)
@@ -138,6 +158,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", choices=DATASETS, action="append")
     parser.add_argument("--split", choices=["dev", "test", "all"], default="dev")
+    parser.add_argument("--classifier", action="store_true", help="also use the ML classifier")
+    parser.add_argument("--limit", type=int, help="most cases per dataset and label")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--mistakes", nargs=2, metavar=("DATASET", "N"))
     args = parser.parse_args()
@@ -146,8 +168,11 @@ def main() -> None:
     if args.mistakes and args.split != "dev":
         parser.error("mistakes can only be listed for the dev split, to keep the test split unseen")
     cases = [case for name in names for case in load(name, args.split)]
-    with ProcessPoolExecutor(4) as pool:
-        results = list(pool.map(_scan, cases, chunksize=200))
+    if args.limit:
+        cases = limited(cases, args.limit)
+    setup = _use_classifier if args.classifier else None
+    with ProcessPoolExecutor(4, initializer=setup) as pool:
+        results = list(pool.map(_scan, cases, chunksize=20 if args.classifier else 200))
 
     counts: dict[tuple[str, str, str], Counter[str]] = defaultdict(Counter)
     rules: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
