@@ -111,8 +111,10 @@ To reproduce this (72 MB download, not stored in the repository):
 ```bash
 uv pip install pyarrow
 python benchmarks/external/fetch.py
-python benchmarks/external/run.py
+python benchmarks/external/run.py --split all
 ```
+
+From v0.2 on, each dataset is divided into a dev split for tuning and a [locked test split](benchmarks/external/splits.py) for final scores. Near-identical attacks always stay on the same side. The default is `--split dev`.
 
 ### Included corpus
 

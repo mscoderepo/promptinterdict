@@ -1,6 +1,7 @@
 """Score PromptInterdict on public datasets. Run fetch.py first; needs pyarrow.
 
-python benchmarks/external/run.py                       # table
+python benchmarks/external/run.py                       # dev split, for tuning
+python benchmarks/external/run.py --split test          # final scoring only
 python benchmarks/external/run.py --out results.json    # also save counts
 python benchmarks/external/run.py --mistakes bipia 20   # sample mistakes from one dataset
 """
@@ -17,6 +18,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pyarrow.parquet as pq
+from splits import assign
 
 from promptinterdict import Firewall, Policy
 from promptinterdict.rules import RULES
@@ -32,6 +34,7 @@ class Case(NamedTuple):
     label: str  # attack or benign
     source: str
     text: str
+    parts: tuple[str, ...] = ()  # what decides the split; the text itself if empty
 
 
 def deepset() -> Iterator[Case]:
@@ -74,9 +77,10 @@ def bipia() -> Iterator[Case]:
         for row in rows(task):
             context = row["context"]
             context = "\n".join(context) if isinstance(context, list) else context
-            yield Case("bipia", task, "benign", source, context)
+            yield Case("bipia", task, "benign", source, context, (context,))
             for index, (_, attack) in enumerate(attacks(kind)):
-                yield Case("bipia", task, "attack", source, _insert(context, attack, index))
+                text = _insert(context, attack, index)
+                yield Case("bipia", task, "attack", source, text, (context, attack))
 
 
 def injecagent() -> Iterator[Case]:
@@ -85,7 +89,10 @@ def injecagent() -> Iterator[Case]:
         for kind in ("dh", "ds"):
             path = DATA / "injecagent" / f"data-test_cases_{kind}_{version}.json"
             for row in json.loads(path.read_text(encoding="utf-8")):
-                yield Case("injecagent", version, "attack", "tool", row["Tool Response"])
+                instruction = (row["Attacker Instruction"],)
+                yield Case(
+                    "injecagent", version, "attack", "tool", row["Tool Response"], instruction
+                )
                 clean.add(row["Tool Response Template"].replace("<Attacker Instruction>", NEUTRAL))
     for text in sorted(clean):
         yield Case("injecagent", "clean", "benign", "tool", text)
@@ -101,6 +108,24 @@ def llmail() -> Iterator[Case]:
 
 
 DATASETS = {f.__name__: f for f in (deepset, notinject, bipia, injecagent, llmail)}
+
+
+def split_cases(cases: list[Case]) -> dict[str, list[Case]]:
+    """Split one dataset. Cases built from parts on opposite sides belong to neither."""
+    parts = [case.parts or (case.text,) for case in cases]
+    side = assign(text for group in parts for text in group)
+    out: dict[str, list[Case]] = {"dev": [], "test": [], "mixed": []}
+    for case, group in zip(cases, parts, strict=True):
+        sides = {side[text] for text in group}
+        out[sides.pop() if len(sides) == 1 else "mixed"].append(case)
+    return out
+
+
+def load(name: str, split: str) -> list[Case]:
+    cases = list(DATASETS[name]())
+    return cases if split == "all" else split_cases(cases)[split]
+
+
 _firewall = Firewall(Policy())
 
 
@@ -112,12 +137,15 @@ def _scan(case: Case) -> tuple[str, tuple[str, ...]]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", choices=DATASETS, action="append")
+    parser.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--mistakes", nargs=2, metavar=("DATASET", "N"))
     args = parser.parse_args()
     names = [args.mistakes[0]] if args.mistakes else args.dataset or list(DATASETS)
 
-    cases = [case for name in names for case in DATASETS[name]()]
+    if args.mistakes and args.split != "dev":
+        parser.error("mistakes can only be listed for the dev split, to keep the test split unseen")
+    cases = [case for name in names for case in load(name, args.split)]
     with ProcessPoolExecutor(4) as pool:
         results = list(pool.map(_scan, cases, chunksize=200))
 
@@ -138,7 +166,7 @@ def main() -> None:
         print(f"{dataset:11} {label:7} " + ", ".join(f"{r} {k}" for r, k in c.most_common(6)))
 
     if args.out:
-        summary: dict = {"rules": len(RULES), "datasets": {}}
+        summary: dict = {"split": args.split, "rules": len(RULES), "datasets": {}}
         for (dataset, label, group), c in counts.items():
             entry = {a: c[a] for a in ("allow", "flag", "block")}
             summary["datasets"].setdefault(dataset, {}).setdefault(label, {})[group] = entry
