@@ -17,3 +17,5 @@ node_modules/
 .idea/
 .vscode/
 benchmarks/external/data/
+benchmarks/external/models/
+benchmarks/external/scores/
