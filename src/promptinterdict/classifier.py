@@ -1,7 +1,8 @@
 """Optional machine learning classifier. Install with ``pip install 'promptinterdict[ml]'``.
 
-The model is Wolf Defender Small v2.2 by Patronus Studio (Apache-2.0), run locally with ONNX
-Runtime. It is never downloaded implicitly: call ``download_model`` or run
+The main model is Wolf Defender Small v2.2 by Patronus Studio. The optional second opinion is
+Prompt Injection Guard Small by Horizon Labs. Both are Apache-2.0 and run locally with ONNX
+Runtime. Neither is downloaded implicitly: call ``download_model`` or run
 ``promptinterdict download-model``.
 """
 
@@ -16,18 +17,44 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-_REPO = "patronus-studio/wolf-defender-prompt-injection-small"
-_REVISION = "abe07c1cb4a50eee451db8a931f36b14ca3e3787"
-_BASE = f"https://huggingface.co/{_REPO}/resolve/{_REVISION}/"
-# local name: (path in the repository, SHA-256)
-_FILES = {
-    "model.onnx": (
-        "onnx/onnx_fp32/model.onnx",
-        "ab3fa3c0b08c3d99fdd25c6b3a2e6e8655a5ce09d1b0f4a75ea891fd50b70ccb",
+
+@dataclass(frozen=True, slots=True)
+class _Model:
+    folder: str
+    base: str
+    files: dict[str, tuple[str, str]]  # local name: (path in the repository, SHA-256)
+
+
+_MODELS = {
+    "main": _Model(
+        "wolf-defender-small-abe07c1cb4a5",
+        "https://huggingface.co/patronus-studio/wolf-defender-prompt-injection-small/resolve/"
+        "abe07c1cb4a50eee451db8a931f36b14ca3e3787/",
+        {
+            "model.onnx": (
+                "onnx/onnx_fp32/model.onnx",
+                "ab3fa3c0b08c3d99fdd25c6b3a2e6e8655a5ce09d1b0f4a75ea891fd50b70ccb",
+            ),
+            "tokenizer.json": (
+                "tokenizer.json",
+                "609d8f4c067cd3950f88594c5a802616cea245823836ef5848ee4fc40aab5b6f",
+            ),
+        },
     ),
-    "tokenizer.json": (
-        "tokenizer.json",
-        "609d8f4c067cd3950f88594c5a802616cea245823836ef5848ee4fc40aab5b6f",
+    "second": _Model(
+        "horizon-guard-small-e06f9626dc21",
+        "https://huggingface.co/Horizon-Labs/prompt-injection-guard-small/resolve/"
+        "e06f9626dc214338093993e1ac7a6bc687b1a555/",
+        {
+            "model.onnx": (
+                "onnx/model.onnx",
+                "cc4293bc49a75e56deb59fab728a5584328249c705885b55c5fbc63a305295e4",
+            ),
+            "tokenizer.json": (
+                "tokenizer.json",
+                "d7b0f29200689f4cfd05500ca27aefde6b640efed487b8d9f8f7005beeac61b1",
+            ),
+        },
     ),
 }
 _WINDOW = 1024  # the model allows 2048; this is as accurate on our tuning data and faster
@@ -53,27 +80,29 @@ class Classifier(Protocol):
     def classify(self, text: str, *, untrusted: bool = False) -> Judgement: ...
 
 
-def model_dir() -> Path:
+def model_dir(model: str = "main") -> Path:
     home = os.environ.get("PROMPTINTERDICT_HOME")
     base = Path(home) if home else Path.home() / ".cache" / "promptinterdict"
-    return base / "models" / f"wolf-defender-small-{_REVISION[:12]}"
+    return base / "models" / _MODELS[model].folder
 
 
-def download_model(folder: Path | None = None) -> Path:
-    """Download the pinned model (about 600 MB), verify it, and return its folder.
+def download_model(folder: Path | None = None, *, model: str = "main") -> Path:
+    """Download a pinned model (about 600 MB), verify it, and return its folder.
+
+    ``model`` is ``main``, or ``second`` for the second opinion.
 
     Files that are already present and intact are kept.
     """
-    folder = folder or model_dir()
+    folder = folder or model_dir(model)
     folder.mkdir(parents=True, exist_ok=True)
-    for name, (remote, expected) in _FILES.items():
+    for name, (remote, expected) in _MODELS[model].files.items():
         target = folder / name
         if target.exists() and _sha256(target) == expected:
             continue
         handle, partial = tempfile.mkstemp(dir=folder, suffix=".part")
         try:
             with os.fdopen(handle, "wb") as out:
-                with urllib.request.urlopen(_BASE + remote, timeout=60) as response:  # noqa: S310
+                with urllib.request.urlopen(_MODELS[model].base + remote, timeout=60) as response:  # noqa: S310
                     while chunk := response.read(1 << 20):
                         out.write(chunk)
             if _sha256(Path(partial)) != expected:
@@ -94,8 +123,10 @@ def _sha256(path: Path) -> str:
 class OnnxClassifier:
     """Runs the model on the CPU. Create one and share it; loading takes about a second."""
 
-    def __init__(self, folder: Path | None = None, *, threads: int | None = None) -> None:
-        folder = folder or model_dir()
+    def __init__(
+        self, folder: Path | None = None, *, threads: int | None = None, model: str = "main"
+    ) -> None:
+        folder = folder or model_dir(model)
         try:
             import numpy
             import onnxruntime
@@ -104,10 +135,9 @@ class OnnxClassifier:
             raise ClassifierError(
                 "the classifier needs extra packages: pip install 'promptinterdict[ml]'"
             ) from error
-        if missing := [name for name in _FILES if not (folder / name).is_file()]:
-            raise ClassifierError(
-                f"{', '.join(missing)} not found in {folder}: run 'promptinterdict download-model'"
-            )
+        if missing := [name for name in _MODELS[model].files if not (folder / name).is_file()]:
+            command = "promptinterdict download-model" + " --second-opinion" * (model == "second")
+            raise ClassifierError(f"{', '.join(missing)} not found in {folder}: run '{command}'")
         options = onnxruntime.SessionOptions()
         if threads:
             options.intra_op_num_threads = threads

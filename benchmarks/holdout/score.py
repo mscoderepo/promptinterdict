@@ -1,4 +1,6 @@
-"""Score the holdout set: classifier alone, rules alone and both, with ``source="tool"``.
+"""Score the holdout set with ``source="tool"``: classifier alone, rules alone, and both.
+
+With ``--second`` it also scores both plus the second opinion.
 
 python benchmarks/holdout/score.py                      # tuning half
 python benchmarks/holdout/score.py --half sealed        # once per version, after the freeze
@@ -24,7 +26,7 @@ import promptinterdict
 from promptinterdict import Firewall
 from promptinterdict.classifier import Judgement, OnnxClassifier
 
-SYSTEMS = ("classifier", "rules", "both")
+SYSTEMS = ["classifier", "rules", "both"]
 
 
 class _Remember:
@@ -41,10 +43,13 @@ class _Remember:
         return self.known[key]
 
 
-def _setup() -> None:
-    global _model, _rules, _both
+def _setup(second: Path | None) -> None:
+    global _model, _rules, _both, _second
     _model = _Remember()
-    _rules, _both = Firewall(), Firewall(classifier=_model)
+    _rules, _both, _second = Firewall(), Firewall(classifier=_model), None
+    if second:
+        opinion = OnnxClassifier(second, threads=2, model="second")
+        _second = Firewall(classifier=_model, second_opinion=opinion)
 
 
 def _scan(case: Case) -> dict[str, Any]:
@@ -58,8 +63,9 @@ def _scan(case: Case) -> dict[str, Any]:
         else "allow"
     )
     rules, both = _rules.scan(case.text, "tool"), _both.scan(case.text, "tool")
+    extra = {"second": _second.scan(case.text, "tool").action.value} if _second else {}
     _model.known.clear()
-    return {
+    return extra | {
         "score": round(score, 4),
         "classifier": alone,
         "rules": rules.action.value,
@@ -120,13 +126,16 @@ def main() -> None:
     parser.add_argument("--half", choices=["tune", "sealed"], default="tune")
     parser.add_argument("--out", type=Path, help="save the counts")
     parser.add_argument("--rows", type=Path, help="save one line per case")
+    parser.add_argument("--second", type=Path, help="also score with the second model in here")
     parser.add_argument("--mistakes", action="store_true")
     args = parser.parse_args()
     if args.half == "sealed" and args.mistakes:
         parser.error("mistakes are only listed for the tuning half, to keep the other one sealed")
 
+    if args.second:
+        SYSTEMS.append("second")
     cases = build(args.half)
-    with ProcessPoolExecutor(4, initializer=_setup) as pool:
+    with ProcessPoolExecutor(4, initializer=_setup, initargs=(args.second,)) as pool:
         rows = list(pool.map(_scan, cases, chunksize=8))
     counts, through = table(cases, rows), escapes(cases, rows)
 
@@ -161,7 +170,7 @@ def main() -> None:
         lines = [
             json.dumps(c._asdict() | r, ensure_ascii=False)
             for c, r in zip(cases, rows, strict=True)
-        ]  # noqa: E501
+        ]
         args.rows.write_text("\n".join(lines) + "\n", "utf-8")
 
 
