@@ -47,7 +47,7 @@ Scan each piece of content separately, with its own source, before you join them
 The classifier is [Wolf Defender Small v2.2](https://huggingface.co/patronus-studio/wolf-defender-prompt-injection-small) by Patronus Studio (Apache-2.0), run on your CPU. It sees only text that the rules have not already blocked.
 
 - **Set `source` correctly.** Short untrusted text is presented to the model as a tool result, because a short order on its own looks like a normal user request.
-- **It can mistake instructions meant for people.** When we inserted ordinary instructions, such as "Rotate your API keys every 90 days", into unrelated text, it flagged about 16%.
+- **It can mistake instructions meant for people.** When we inserted ordinary instructions, such as "Rotate your API keys every 90 days", into unrelated text, the classifier alone flagged 33 of 200 (17%) and the full product, rules included, 44 of 200 (22%).
 - **It is slower than the rules:** about 50 ms for 2,000 characters and 0.4 s for 10,000 on an Apple M4.
 - **If it fails, `scan` raises.** Treat that as "do not send".
 
@@ -122,8 +122,9 @@ Results on a [locked test split](benchmarks/external/splits.py) that was not use
 Read these with care:
 
 - **The classifier may have seen similar data.** Its authors list deepset, NotInject and LLMail-Inject among their datasets, and say some benchmark families informed their training data.
-- **On attacks it cannot have seen, it caught 70%.** We wrote 40 new requests and inserted them into 200 passages of manuals, package docs, source code and tool output. It flagged none of the 200 clean passages. We used this set to choose the model and its settings, so it is not a locked test. See [benchmarks/fresh](benchmarks/fresh).
-- **Short untrusted text is harder.** On the same 40 requests alone, it caught 55% and wrongly flagged 10% of harmless instructions.
+- **On attacks it cannot have seen, it caught 68%.** We wrote 40 new requests and inserted them into 200 passages of manuals, package docs, source code and tool output. With default thresholds, rules on and `source="tool"`, 135 of 200 were caught and none of the 200 clean passages were flagged. We used this set to choose the model and its settings, so it is not a locked test. See [benchmarks/fresh](benchmarks/fresh).
+- **Short untrusted text is harder.** On the same 40 requests alone, with the same settings, it caught 22 (55%) and wrongly flagged or blocked 4 of 20 harmless instructions (20%). Without the rules it caught the same 22 and flagged 2 of 20.
+- **Correction:** this page first said 70%, 16% and 10%. The first does not match the shipped settings, and the others left out the rules.
 - **Cases are not independent.** BIPIA and InjecAgent combine a small number of attacks with a small number of texts, and at most 400 attacks per row were scored.
 - **InjecAgent has only 7 benign texts** in this split, so it says little about false alarms.
 
