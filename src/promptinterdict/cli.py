@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NoReturn
 
+from .classifier import ClassifierError, OnnxClassifier, download_model
 from .firewall import Firewall
 from .models import Action, ScanResult, Source
 from .policy import Policy, PolicyError
@@ -40,7 +41,11 @@ def _parser() -> argparse.ArgumentParser:
         help="where the text came from (default: %(default)s)",
     )
     scan.add_argument("--policy", type=Path, help="TOML policy file")
+    scan.add_argument(
+        "--classifier", action="store_true", help="also use the downloaded ML classifier"
+    )
     scan.add_argument("--json", action="store_true", help="print the result as JSON")
+    commands.add_parser("download-model", help="download the ML classifier (about 600 MB)")
     return parser
 
 
@@ -61,11 +66,15 @@ def _render(result: ScanResult) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.command == "download-model":
+            print(f"Model ready in {download_model()}")
+            return 0
         policy = Policy.from_toml(args.policy) if args.policy else Policy()
         data = sys.stdin.buffer.read() if args.file == "-" else Path(args.file).read_bytes()
-    except (OSError, PolicyError) as error:
+        firewall = Firewall(policy, classifier=OnnxClassifier() if args.classifier else None)
+    except (OSError, PolicyError, ClassifierError) as error:
         print(f"promptinterdict: error: {error}", file=sys.stderr)
         return EXIT_ERROR
-    result = Firewall(policy).scan(data.decode("utf-8", errors="replace"), args.source)
+    result = firewall.scan(data.decode("utf-8", errors="replace"), args.source)
     print(json.dumps(result.to_dict(), indent=2) if args.json else _render(result))
     return _EXIT[result.action]

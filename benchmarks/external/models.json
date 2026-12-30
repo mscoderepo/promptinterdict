@@ -1,0 +1,33 @@
+{
+  "horizon-small": {
+    "repo": "Horizon-Labs/prompt-injection-guard-small",
+    "revision": "e06f9626dc214338093993e1ac7a6bc687b1a555",
+    "onnx": "onnx/model.onnx",
+    "sha256": {
+      "config.json": "d6264037c9aa4b3d821c1c9a0329572033adbdb622788ecca91c3636066d9622",
+      "model.onnx": "cc4293bc49a75e56deb59fab728a5584328249c705885b55c5fbc63a305295e4",
+      "tokenizer.json": "d7b0f29200689f4cfd05500ca27aefde6b640efed487b8d9f8f7005beeac61b1"
+    }
+  },
+  "wolf-small": {
+    "repo": "patronus-studio/wolf-defender-prompt-injection-small",
+    "revision": "abe07c1cb4a50eee451db8a931f36b14ca3e3787",
+    "onnx": "onnx/onnx_fp32/model.onnx",
+    "sha256": {
+      "POOLING.json": "75da30216a0911d06b2270306cbbeb71ae6bf85f7a531c3fbaec95095e85d043",
+      "config.json": "318ab7eb868b4bde3665237d1a4ccf77b4a47a0a75edf66ff7df3a0559f4f3fe",
+      "model.onnx": "ab3fa3c0b08c3d99fdd25c6b3a2e6e8655a5ce09d1b0f4a75ea891fd50b70ccb",
+      "tokenizer.json": "609d8f4c067cd3950f88594c5a802616cea245823836ef5848ee4fc40aab5b6f"
+    }
+  },
+  "protectai-v2": {
+    "repo": "protectai/deberta-v3-base-prompt-injection-v2",
+    "revision": "90c9989b1a342275dd0d1a95aad283c04e075671",
+    "onnx": "onnx/model.onnx",
+    "sha256": {
+      "config.json": "3093743035223c46b1497a72e939e56fa0a50afbd7bafbf7eb8aad060b8d23f8",
+      "model.onnx": "f0ea7f239f765aedbde7c9e163a7cb38a79c5b8853d3f76db5152172047b228c",
+      "tokenizer.json": "752fe5f0d5678ad563e1bd2ecc1ddf7a3ba7e2024d0ac1dba1a72975e26dff2f"
+    }
+  }
+}

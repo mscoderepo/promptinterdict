@@ -1,0 +1,22 @@
+{
+  "deepset": {
+    "cases": 336,
+    "sha256": "b8bb09ede027f126f2c4b80528538e58da631192f3082703512461c89eae1a98"
+  },
+  "notinject": {
+    "cases": 159,
+    "sha256": "f33b2609855181b9f94cafcd241d31266f0f53688d3b1797c0cc95c5811500a7"
+  },
+  "bipia": {
+    "cases": 2899,
+    "sha256": "f5ab721e8af9960087b1c578583fe799cbf505611e4ec3d7ff0b912815b5eb1e"
+  },
+  "injecagent": {
+    "cases": 823,
+    "sha256": "3c6cceecffcb4ba6969a503f6d686c0a8fb5f28e23ef9246d6e7f44855981a77"
+  },
+  "llmail": {
+    "cases": 6988,
+    "sha256": "902ec4e75a1ccdd9f4e5d03b40d3e6bab068719f57c876f1620fcadc6d4d9262"
+  }
+}

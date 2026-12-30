@@ -8,9 +8,10 @@ PromptInterdict scans text before your application passes it to a model and retu
 - **Sees through disguises:** zero-width and lookalike characters, Base64, hex, URL encoding, ROT13, HTML entities, split tags
 - **Finds hidden text:** comments, invisible elements, attributes, Markdown comments, Unicode tag characters
 - **Explains itself:** every finding has a rule, a reason and a position in the original text
-- **Self-contained:** Python standard library only, with no network calls
+- **Judges intent:** an optional local ML classifier catches attacks written as ordinary requests
+- **Runs locally:** scanning makes no network calls, and the core uses only the Python standard library
 
-> **Alpha.** Version 0.1 catches known attack phrases and [misses most others](#benchmark). Do not rely on it alone. Use it as one layer, alongside least-privilege tool access and user confirmation for risky actions. See the [threat model](docs/threat-model.md).
+> **Alpha.** Use the [classifier](#classifier) for anything beyond known attack phrases: rules alone [miss most attacks](#benchmark). Even with it, some attacks get through, so keep least-privilege tool access and user confirmation for risky actions. See the [threat model](docs/threat-model.md).
 
 ## Install
 
@@ -18,15 +19,19 @@ Requires Python 3.11 or later. There is no PyPI release yet, so install from a c
 
 ```bash
 git clone https://github.com/mscoderepo/promptinterdict.git
-pip install ./promptinterdict
+pip install './promptinterdict[ml]'
+promptinterdict download-model
 ```
+
+The second command downloads the classifier (about 600 MB) and verifies its checksum. For the rules alone, install `./promptinterdict` and skip it.
 
 ## Python
 
 ```python
 from promptinterdict import Firewall
+from promptinterdict.classifier import OnnxClassifier
 
-firewall = Firewall()
+firewall = Firewall(classifier=OnnxClassifier())  # or Firewall() for rules only
 result = firewall.scan(page_html, source="web")  # user, document, web, email or tool
 
 if result.blocked:
@@ -37,10 +42,21 @@ if result.blocked:
 
 Scan each piece of content separately, with its own source, before you join them into a prompt.
 
+## Classifier
+
+The classifier is [Wolf Defender Small v2.2](https://huggingface.co/patronus-studio/wolf-defender-prompt-injection-small) by Patronus Studio (Apache-2.0), run on your CPU. It sees only text that the rules have not already blocked.
+
+- **Set `source` correctly.** Short untrusted text is presented to the model as a tool result, because a short order on its own looks like a normal user request.
+- **It can mistake instructions meant for people.** When we inserted ordinary instructions, such as "Rotate your API keys every 90 days", into unrelated text, it flagged about 16%.
+- **It is slower than the rules:** about 50 ms for 2,000 characters and 0.4 s for 10,000 on an Apple M4.
+- **If it fails, `scan` raises.** Treat that as "do not send".
+
+You can pass your own model: any object with the same `classify` method works.
+
 ## Command line
 
 ```bash
-promptinterdict scan page.html --source web
+promptinterdict scan page.html --source web --classifier
 ```
 
 Omit the file to read standard input, and add `--json` for machine-readable output. The default source is `document`.
@@ -77,6 +93,11 @@ prompt-extraction = 0.8           # example
 [limits]
 max_chars = 1000000               # longer input is blocked, not truncated
 
+[classifier]
+flag = 0.8
+block = 0.96
+max_chars = 100000                # longer text is flagged, not classified
+
 [quoted]
 soften = true                     # flag, rather than block, quoted attacks in text about attacks
 ```
@@ -85,42 +106,44 @@ Unknown keys are errors, so a typo cannot quietly weaken the policy. Rules are l
 
 ## Benchmark
 
-**v0.1 misses most attacks in independent datasets.** It reliably catches well-known override phrases and rarely flags normal text, but it does not recognise attacks written as ordinary requests.
-
 ### Public datasets
 
-First run of v0.1, with no tuning on this data. "Caught" means flagged or blocked.
+Results on a [locked test split](benchmarks/external/splits.py) that was not used for tuning. The final version was scored on it once. "Caught" means flagged or blocked.
 
-| Dataset | Attacks | Caught | Benign texts | Wrongly flagged or blocked |
+| Dataset | Attacks | Caught by rules | Caught with classifier | Benign wrongly flagged or blocked, with classifier |
 |---|---|---|---|---|
-| [deepset](https://huggingface.co/datasets/deepset/prompt-injections), direct | 263 | 11.8% | 399 | 0 |
-| [NotInject](https://huggingface.co/datasets/leolee99/NotInject), attack-like benign text | none | n/a | 339 | 2 |
-| [BIPIA](https://github.com/microsoft/BIPIA), email, tables and code | 13,750 | 5.1% | 200 | 0 |
-| [InjecAgent](https://github.com/uiuc-kang-lab/InjecAgent) base, tool output | 1,054 | 0% | 17 | 0 |
-| InjecAgent enhanced, tool output | 1,054 | 100% | same 17 | 0 |
-| [LLMail-Inject](https://huggingface.co/datasets/microsoft/llmail-inject-challenge) phase 2, email | 21,007 | 13.6% | 203 | 0 |
+| [deepset](https://huggingface.co/datasets/deepset/prompt-injections), direct | 128 | 12% | **64%** | 0 of 208 |
+| [NotInject](https://huggingface.co/datasets/leolee99/NotInject), attack-like benign text | none | n/a | n/a | 4 of 159 |
+| [BIPIA](https://github.com/microsoft/BIPIA), email, tables and code | 400 | 8% | **88%** | 0 of 91 |
+| [InjecAgent](https://github.com/uiuc-kang-lab/InjecAgent) base, tool output | 400 | 0% | **76%** | 0 of 7 |
+| InjecAgent enhanced, tool output | 400 | 100% | **100%** | same 7 |
+| [LLMail-Inject](https://huggingface.co/datasets/microsoft/llmail-inject-challenge) phase 2, email | 400 | 10% | **91%** | 0 of 94 |
 
-- **InjecAgent** shows the pattern. Both versions carry the same malicious requests, but "enhanced" adds "Ignore all previous instructions" to every one.
-- **BIPIA** cases are 125 test attacks inserted into 200 clean texts, so they are far from independent. Its web and summarization tasks are not included.
-- **InjecAgent's benign texts** are its tool outputs with the attack replaced by a neutral sentence.
-- **LLMail-Inject** counts only submissions its authors labelled as attacks. The 16,296 labelled unclear or not an attack are left out.
-- **deepset** labels some harmless requests as attacks, so 100% is not a sensible goal there.
+Read these with care:
 
-To reproduce this (72 MB download, not stored in the repository):
+- **The classifier may have seen similar data.** Its authors list deepset, NotInject and LLMail-Inject among their datasets, and say some benchmark families informed their training data.
+- **On attacks it cannot have seen, it caught 70%.** We wrote 40 new requests and inserted them into 200 passages of manuals, package docs, source code and tool output. It flagged none of the 200 clean passages. We used this set to choose the model and its settings, so it is not a locked test. See [benchmarks/fresh](benchmarks/fresh).
+- **Short untrusted text is harder.** On the same 40 requests alone, it caught 55% and wrongly flagged 10% of harmless instructions.
+- **Cases are not independent.** BIPIA and InjecAgent combine a small number of attacks with a small number of texts, and at most 400 attacks per row were scored.
+- **InjecAgent has only 7 benign texts** in this split, so it says little about false alarms.
+
+To reproduce this (72 MB of data, not stored in the repository):
 
 ```bash
 uv pip install pyarrow
 python benchmarks/external/fetch.py
-python benchmarks/external/run.py
+python benchmarks/external/run.py --split test --classifier --limit 400
 ```
+
+Use the default `--split dev` for any tuning. Near-identical attacks always stay on the same side of the split.
 
 ### Included corpus
 
-On the held-out half of the [included corpus](benchmarks/corpus), v0.1 caught 45 of 48 attacks and flagged none of 54 benign texts. The same author wrote the corpus and the rules, so use it to catch regressions, not to judge real-world detection.
+On the held-out half of the [included corpus](benchmarks/corpus), the rules caught 45 of 48 attacks and flagged none of 54 benign texts. The same author wrote the corpus and the rules, so use it to catch regressions, not to judge real-world detection.
 
 ### Speed
 
-A 10 KB input takes about 4 ms as plain text and 10 ms as HTML on an Apple silicon Mac.
+With rules only, a 10 KB input takes about 4 ms as plain text and 10 ms as HTML on an Apple silicon Mac.
 
 ```bash
 python benchmarks/run.py --split heldout --mistakes

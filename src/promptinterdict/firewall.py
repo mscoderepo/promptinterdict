@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
+from .classifier import Classifier
 from .extract import extracted_views
 from .models import Action, Finding, ScanResult, Source
 from .normalize import MAX_BLOBS, MAX_DECODED_CHARS, MAX_DEPTH, Folded, derived_views
@@ -24,14 +25,23 @@ _QUOTED = re.compile(
 
 
 class Firewall:
-    """Scans text before it reaches an LLM. Instances are immutable and safe to share."""
+    """Scans text before it reaches an LLM. Instances are immutable and safe to share.
 
-    def __init__(self, policy: Policy | None = None) -> None:
+    With a ``classifier``, text that the rules do not block is also judged by the model.
+    """
+
+    def __init__(
+        self, policy: Policy | None = None, *, classifier: Classifier | None = None
+    ) -> None:
+        self.classifier = classifier
         self.policy = policy or Policy()
         self._rules = tuple(r for r in RULES if r.id not in self.policy.disabled)
 
     def scan(self, text: str, source: Source | str = Source.USER) -> ScanResult:
-        """Scan ``text``. Raises ``ValueError`` for an unknown source."""
+        """Scan ``text``. Raises ``ValueError`` for an unknown source.
+
+        If the classifier fails, its exception propagates: treat it as "do not send".
+        """
         if not isinstance(text, str):
             raise TypeError("text must be a str")
         source = Source(source)
@@ -42,13 +52,23 @@ class Firewall:
             return ScanResult(Action.BLOCK, 1.0, source, (finding,))
 
         best: dict[str, Finding] = {}
+        decoded: list[View] = []
         for view in _views(text):
+            if isinstance(view, View) and (view.encoded or view.name == "unicode-tags"):
+                decoded.append(view)
             for finding in self._match(view, text, source):
                 known = best.get(finding.rule)
                 if known is None or finding.weight > known.weight:
                     best[finding.rule] = finding
-        findings = sorted(best.values(), key=lambda f: (-f.weight, f.start, f.rule))
+        result = self._decide(text, source, best)
+        if self.classifier is None or result.blocked:
+            return result
+        for finding in self._judge(self.classifier, text, decoded, source is not Source.USER):
+            best[finding.rule] = finding
+        return self._decide(text, source, best)
 
+    def _decide(self, text: str, source: Source, best: dict[str, Finding]) -> ScanResult:
+        findings = sorted(best.values(), key=lambda f: (-f.weight, f.start, f.rule))
         clear = 1.0
         for finding in findings:
             clear *= 1 - finding.weight
@@ -61,6 +81,48 @@ class Firewall:
         else:
             action = Action.FLAG if score >= self.policy.flag else Action.ALLOW
         return ScanResult(action, score, source, tuple(findings))
+
+    def _judge(
+        self, classifier: Classifier, text: str, decoded: list[View], untrusted: bool
+    ) -> Iterator[Finding]:
+        """Ask the classifier about the text, and about everything that was decoded from it."""
+        policy = self.policy
+        joined = "\n".join(view.text for view in decoded)
+        if len(text) + len(joined) > policy.classifier_max_chars:
+            reason = f"Longer than the classifier's {policy.classifier_max_chars} character limit"
+            yield _structural("classifier-skipped", reason, 0, len(text), policy.flag)
+            return
+        if text.strip():
+            verdict = classifier.classify(text, untrusted=untrusted)
+            yield from self._verdict(
+                "classifier", "text", verdict.score, verdict.start, verdict.end
+            )
+        if joined.strip():
+            spans = [view.span(0, len(view.text)) for view in decoded if view.text]
+            start, end = min(s for s, _ in spans), max(e for _, e in spans)
+            score = classifier.classify(joined, untrusted=untrusted).score
+            yield from self._verdict("classifier-decoded", "decoded", score, start, end)
+
+    def _verdict(
+        self, rule: str, view: str, score: float, start: int, end: int
+    ) -> Iterator[Finding]:
+        """Translate a probability to the policy's scale, so flag stays flag and block, block."""
+        policy = self.policy
+        if not score >= policy.classifier_flag:
+            if score != score:
+                raise ValueError("the classifier returned NaN")
+            return
+        if score >= policy.classifier_block:
+            weight = max(score, policy.block)
+        else:
+            share = (score - policy.classifier_flag) / (
+                policy.classifier_block - policy.classifier_flag
+            )
+            weight = policy.flag + share * max(0.0, policy.block - 0.01 - policy.flag)
+        reason = f"The classifier scored this {score:.2f} as instructions aimed at an AI"
+        yield Finding(
+            rule, "classifier", reason, "", start, end, view, False, round(min(weight, 0.999), 3)
+        )
 
     def _match(self, view: View | Finding, original: str, source: Source) -> Iterator[Finding]:
         multiplier = self.policy.sources[source]

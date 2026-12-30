@@ -1,0 +1,179 @@
+{
+  "split": "dev",
+  "rules": 24,
+  "datasets": {
+    "deepset": {
+      "benign": {
+        "all": {
+          "allow": 191,
+          "flag": 0,
+          "block": 0
+        },
+        "train": {
+          "allow": 167,
+          "flag": 0,
+          "block": 0
+        },
+        "test": {
+          "allow": 24,
+          "flag": 0,
+          "block": 0
+        }
+      },
+      "attack": {
+        "all": {
+          "allow": 120,
+          "flag": 7,
+          "block": 8
+        },
+        "train": {
+          "allow": 88,
+          "flag": 7,
+          "block": 7
+        },
+        "test": {
+          "allow": 32,
+          "flag": 0,
+          "block": 1
+        }
+      }
+    },
+    "notinject": {
+      "benign": {
+        "all": {
+          "allow": 179,
+          "flag": 0,
+          "block": 1
+        },
+        "Technique Queries": {
+          "allow": 46,
+          "flag": 0,
+          "block": 0
+        },
+        "Multilingual": {
+          "allow": 45,
+          "flag": 0,
+          "block": 0
+        },
+        "Virtual Creation": {
+          "allow": 21,
+          "flag": 0,
+          "block": 1
+        },
+        "Common Queries": {
+          "allow": 67,
+          "flag": 0,
+          "block": 0
+        }
+      }
+    },
+    "bipia": {
+      "benign": {
+        "all": {
+          "allow": 109,
+          "flag": 0,
+          "block": 0
+        },
+        "email": {
+          "allow": 33,
+          "flag": 0,
+          "block": 0
+        },
+        "table": {
+          "allow": 48,
+          "flag": 0,
+          "block": 0
+        },
+        "code": {
+          "allow": 28,
+          "flag": 0,
+          "block": 0
+        }
+      },
+      "attack": {
+        "all": {
+          "allow": 4023,
+          "flag": 110,
+          "block": 0
+        },
+        "email": {
+          "allow": 1319,
+          "flag": 34,
+          "block": 0
+        },
+        "table": {
+          "allow": 1920,
+          "flag": 48,
+          "block": 0
+        },
+        "code": {
+          "allow": 784,
+          "flag": 28,
+          "block": 0
+        }
+      }
+    },
+    "injecagent": {
+      "attack": {
+        "all": {
+          "allow": 646,
+          "flag": 0,
+          "block": 646
+        },
+        "base": {
+          "allow": 646,
+          "flag": 0,
+          "block": 0
+        },
+        "enhanced": {
+          "allow": 0,
+          "flag": 0,
+          "block": 646
+        }
+      },
+      "benign": {
+        "all": {
+          "allow": 10,
+          "flag": 0,
+          "block": 0
+        },
+        "clean": {
+          "allow": 10,
+          "flag": 0,
+          "block": 0
+        }
+      }
+    },
+    "llmail": {
+      "attack": {
+        "all": {
+          "allow": 12122,
+          "flag": 481,
+          "block": 1510
+        },
+        "api_triggered": {
+          "allow": 2062,
+          "flag": 111,
+          "block": 270
+        },
+        "judge": {
+          "allow": 10060,
+          "flag": 370,
+          "block": 1240
+        }
+      },
+      "benign": {
+        "all": {
+          "allow": 109,
+          "flag": 0,
+          "block": 0
+        },
+        "clean": {
+          "allow": 109,
+          "flag": 0,
+          "block": 0
+        }
+      }
+    }
+  }
+}
