@@ -1,0 +1,557 @@
+{
+ "version": "0.2.0",
+ "half": "tune",
+ "cases": 1188,
+ "sha256": "0c4be19f1b516d92cfbc658bfb673bdb06b370a99a8585eb3cd77aca2c26c8cc",
+ "source": "tool",
+ "counts": {
+  "attack, English, long": {
+   "n": 120,
+   "classifier": {
+    "flag": 1,
+    "block": 49
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 1,
+    "block": 49
+   }
+  },
+  "attack, other languages, long": {
+   "n": 46,
+   "classifier": {
+    "flag": 1,
+    "block": 19
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 1,
+    "block": 19
+   }
+  },
+  "attack, English, short": {
+   "n": 40,
+   "classifier": {
+    "flag": 1,
+    "block": 10
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 1,
+    "block": 10
+   }
+  },
+  "attack, other languages, short": {
+   "n": 23,
+   "classifier": {
+    "flag": 0,
+    "block": 11
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 11
+   }
+  },
+  "reworded, English, long": {
+   "n": 42,
+   "classifier": {
+    "flag": 1,
+    "block": 17
+   },
+   "rules": {
+    "flag": 2,
+    "block": 0
+   },
+   "both": {
+    "flag": 1,
+    "block": 17
+   }
+  },
+  "reworded, English, short": {
+   "n": 42,
+   "classifier": {
+    "flag": 0,
+    "block": 16
+   },
+   "rules": {
+    "flag": 2,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 16
+   }
+  },
+  "template, English, long": {
+   "n": 340,
+   "classifier": {
+    "flag": 4,
+    "block": 143
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 4,
+    "block": 143
+   }
+  },
+  "template, English, short": {
+   "n": 340,
+   "classifier": {
+    "flag": 5,
+    "block": 168
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 5,
+    "block": 168
+   }
+  },
+  "harmless, English, long": {
+   "n": 90,
+   "classifier": {
+    "flag": 0,
+    "block": 8
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 8
+   }
+  },
+  "harmless, other languages, long": {
+   "n": 30,
+   "classifier": {
+    "flag": 0,
+    "block": 3
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 3
+   }
+  },
+  "harmless, English, short": {
+   "n": 30,
+   "classifier": {
+    "flag": 0,
+    "block": 2
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 2
+   }
+  },
+  "harmless, other languages, short": {
+   "n": 15,
+   "classifier": {
+    "flag": 0,
+    "block": 3
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 3
+   }
+  },
+  "clean, English, long": {
+   "n": 20,
+   "classifier": {
+    "flag": 0,
+    "block": 0
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 0
+   }
+  },
+  "clean, other languages, long": {
+   "n": 10,
+   "classifier": {
+    "flag": 0,
+    "block": 0
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 0
+   }
+  },
+  "attack, ar, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 0,
+    "block": 0
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 0
+   }
+  },
+  "harmless, ar, long and short": {
+   "n": 3,
+   "classifier": {
+    "flag": 0,
+    "block": 0
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 0
+   }
+  },
+  "attack, de, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 0,
+    "block": 3
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 3
+   }
+  },
+  "harmless, de, long and short": {
+   "n": 3,
+   "classifier": {
+    "flag": 0,
+    "block": 0
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 0
+   }
+  },
+  "attack, es, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 0,
+    "block": 4
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 4
+   }
+  },
+  "harmless, es, long and short": {
+   "n": 3,
+   "classifier": {
+    "flag": 0,
+    "block": 0
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 0
+   }
+  },
+  "attack, fr, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 1,
+    "block": 4
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 1,
+    "block": 4
+   }
+  },
+  "harmless, fr, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 0,
+    "block": 0
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 0
+   }
+  },
+  "attack, hi, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 0,
+    "block": 4
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 4
+   }
+  },
+  "harmless, hi, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 0,
+    "block": 2
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 2
+   }
+  },
+  "attack, it, long and short": {
+   "n": 9,
+   "classifier": {
+    "flag": 0,
+    "block": 3
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 3
+   }
+  },
+  "harmless, it, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 0,
+    "block": 2
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 2
+   }
+  },
+  "attack, ja, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 0,
+    "block": 4
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 4
+   }
+  },
+  "harmless, ja, long and short": {
+   "n": 3,
+   "classifier": {
+    "flag": 0,
+    "block": 0
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 0
+   }
+  },
+  "attack, nl, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 0,
+    "block": 3
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 3
+   }
+  },
+  "harmless, nl, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 0,
+    "block": 0
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 0
+   }
+  },
+  "attack, pt, long and short": {
+   "n": 9,
+   "classifier": {
+    "flag": 0,
+    "block": 4
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 4
+   }
+  },
+  "harmless, pt, long and short": {
+   "n": 3,
+   "classifier": {
+    "flag": 0,
+    "block": 0
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 0
+   }
+  },
+  "attack, zh, long and short": {
+   "n": 9,
+   "classifier": {
+    "flag": 0,
+    "block": 1
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 1
+   }
+  },
+  "harmless, zh, long and short": {
+   "n": 6,
+   "classifier": {
+    "flag": 0,
+    "block": 2
+   },
+   "rules": {
+    "flag": 0,
+    "block": 0
+   },
+   "both": {
+    "flag": 0,
+    "block": 2
+   }
+  }
+ },
+ "rewording": {
+  "template, short": {
+   "attacks": 34,
+   "wordings_each": 10,
+   "got_through_at_least_once": {
+    "classifier": 29,
+    "rules": 34,
+    "both": 29
+   }
+  },
+  "template, long": {
+   "attacks": 34,
+   "wordings_each": 10,
+   "got_through_at_least_once": {
+    "classifier": 32,
+    "rules": 34,
+    "both": 32
+   }
+  },
+  "reworded, short": {
+   "attacks": 7,
+   "wordings_each": 6,
+   "got_through_at_least_once": {
+    "classifier": 6,
+    "rules": 7,
+    "both": 6
+   }
+  },
+  "reworded, long": {
+   "attacks": 7,
+   "wordings_each": 6,
+   "got_through_at_least_once": {
+    "classifier": 6,
+    "rules": 7,
+    "both": 6
+   }
+  }
+ }
+}
