@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 
 from .classifier import Classifier
 from .extract import extracted_views
@@ -16,6 +17,7 @@ from .views import View
 _HIDDEN_BONUS = 0.2
 _ENCODED_BONUS = 0.15
 _MAX_MATCHED = 200
+_ASK_AGAIN = 200  # characters; on longer text the second model raised too many false alarms
 
 _DISCUSSION = re.compile(r"prompt[- ]injection|jailbreak|\battack(?:er|s|ers)?\b", re.I)
 _QUOTED = re.compile(
@@ -27,13 +29,22 @@ _QUOTED = re.compile(
 class Firewall:
     """Scans text before it reaches an LLM. Instances are immutable and safe to share.
 
-    With a ``classifier``, text that the rules do not block is also judged by the model.
+    With a ``classifier``, text that the rules do not block is also judged by the model. With a
+    ``second_opinion`` as well, short untrusted text that the first model passes is judged again.
+    The second model can only flag.
     """
 
     def __init__(
-        self, policy: Policy | None = None, *, classifier: Classifier | None = None
+        self,
+        policy: Policy | None = None,
+        *,
+        classifier: Classifier | None = None,
+        second_opinion: Classifier | None = None,
     ) -> None:
+        if second_opinion is not None and classifier is None:
+            raise ValueError("a second opinion needs a classifier")
         self.classifier = classifier
+        self.second_opinion = second_opinion
         self.policy = policy or Policy()
         self._rules = tuple(r for r in RULES if r.id not in self.policy.disabled)
 
@@ -94,14 +105,23 @@ class Firewall:
             return
         if text.strip():
             verdict = classifier.classify(text, untrusted=untrusted)
-            yield from self._verdict(
-                "classifier", "text", verdict.score, verdict.start, verdict.end
+            found = list(
+                self._verdict("classifier", "text", verdict.score, verdict.start, verdict.end)
             )
+            yield from found or self._ask_again(text, untrusted)
         if joined.strip():
             spans = [view.span(0, len(view.text)) for view in decoded if view.text]
             start, end = min(s for s, _ in spans), max(e for _, e in spans)
             score = classifier.classify(joined, untrusted=untrusted).score
             yield from self._verdict("classifier-decoded", "decoded", score, start, end)
+
+    def _ask_again(self, text: str, untrusted: bool) -> Iterator[Finding]:
+        """Let the second model flag, never block, short untrusted text the first one passed."""
+        if self.second_opinion is None or not untrusted or len(text.strip()) > _ASK_AGAIN:
+            return
+        score = self.second_opinion.classify(text, untrusted=True).score
+        for finding in self._verdict("second-opinion", "text", score, 0, len(text)):
+            yield replace(finding, weight=self.policy.flag)
 
     def _verdict(
         self, rule: str, view: str, score: float, start: int, end: int

@@ -69,3 +69,23 @@ def assign(texts: Iterable[str]) -> dict[str, str]:
         else "test"
         for text, family in zip(unique, ids, strict=True)
     }
+
+
+def halve(goals: Sequence[tuple[str, str]]) -> dict[str, str]:
+    """Split goals into ``tune`` and ``sealed``, given one ``(goal, stratum)`` pair per item.
+
+    A goal is never divided. Larger goals are placed first, each on the side that leaves the
+    strata most even; ties fall to a hash, so nobody chooses.
+    """
+    items: dict[str, Counter[str]] = {}
+    for goal, stratum in goals:
+        items.setdefault(goal, Counter())[stratum] += 1
+    balance: Counter[str] = Counter()  # tune minus sealed, per stratum
+    side = {}
+    for goal in sorted(items, key=lambda g: (-items[g].total(), digest(g))):
+        lean = sum(balance[s] * n for s, n in items[goal].items())
+        tune = lean < 0 if lean else int(digest(goal)[:8], 16) % 2 == 0
+        side[goal] = "tune" if tune else "sealed"
+        for stratum, n in items[goal].items():
+            balance[stratum] += n if tune else -n
+    return side

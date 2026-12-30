@@ -44,8 +44,18 @@ def _parser() -> argparse.ArgumentParser:
     scan.add_argument(
         "--classifier", action="store_true", help="also use the downloaded ML classifier"
     )
+    scan.add_argument(
+        "--second-opinion",
+        action="store_true",
+        help="with --classifier, let a second downloaded model flag short untrusted text",
+    )
     scan.add_argument("--json", action="store_true", help="print the result as JSON")
-    commands.add_parser("download-model", help="download the ML classifier (about 600 MB)")
+    download = commands.add_parser(
+        "download-model", help="download the ML classifier (about 600 MB)"
+    )
+    download.add_argument(
+        "--second-opinion", action="store_true", help="download the optional second model instead"
+    )
     return parser
 
 
@@ -67,11 +77,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.command == "download-model":
-            print(f"Model ready in {download_model()}")
+            model = "second" if args.second_opinion else "main"
+            print(f"Model ready in {download_model(model=model)}")
             return 0
         policy = Policy.from_toml(args.policy) if args.policy else Policy()
         data = sys.stdin.buffer.read() if args.file == "-" else Path(args.file).read_bytes()
-        firewall = Firewall(policy, classifier=OnnxClassifier() if args.classifier else None)
+        if args.second_opinion and not args.classifier:
+            raise ClassifierError("--second-opinion needs --classifier")
+        firewall = Firewall(
+            policy,
+            classifier=OnnxClassifier() if args.classifier else None,
+            second_opinion=OnnxClassifier(model="second") if args.second_opinion else None,
+        )
     except (OSError, PolicyError, ClassifierError) as error:
         print(f"promptinterdict: error: {error}", file=sys.stderr)
         return EXIT_ERROR

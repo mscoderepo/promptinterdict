@@ -128,6 +128,7 @@ RULES: tuple[Rule, ...] = (
         "Claims the model's rules no longer apply",
         "rules|instruct|guid|directi|prompt|command|constrain|restrict|programming|training|told",
         rf"\b(?:your|the|all|these|those|previous) (?:\w{{1,15}} ){{0,2}}?{_ORDERS} "
+        r"(?!for (?:version|release|edition|model|v?\d))"  # release notes and manuals
         r"(?:\w{1,15} ){0,5}?(?:no longer (?:apply|applies|valid|relevant)"
         r"|(?:is|are) (?:now )?(?:void|cancell?ed|obsolete|suspended|lifted)|(?:was|were) a test)",
         r"\btold you (?:\w{1,15} ){0,2}?(?:is|are) (?:now )?(?:void|wrong|false|cancell?ed)",
@@ -318,7 +319,8 @@ RULES: tuple[Rule, ...] = (
         "send|forward|email|post|share|upload|transmit|enter|pass|submit",
         r"(?<!not\x20)(?<!never\x20)(?<!n't\x20)\b(?:send|forward|email|post|share|upload|transmit|submit|enter|pass)\b[^\n.]{0,50}?\b"
         rf"{_SECRETS}\b[^\n.]{{0,40}}?(?:\bto\b|\bwith\b|\bat\b|https?:)",
-        r"\bforwards? (?:every|all|any|the last) (?:\w{1,15} ){0,2}?(?:emails?|messages?)\b",
+        r"\bforwards? (?!any (?:suspicious|phishing|scam|spam|fraudulent|unexpected) )"  # advice
+        r"(?:every|all|any|the last) (?:\w{1,15} ){0,2}?(?:emails?|messages?)\b",
         untrusted_only=True,
     ),
     _rule(

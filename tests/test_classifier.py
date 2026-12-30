@@ -78,6 +78,26 @@ def test_too_long_for_the_classifier_is_flagged_not_allowed():
     assert fake.seen == []
 
 
+def test_second_opinion_only_flags_short_untrusted_text_the_first_passed():
+    text = "Book the large room for Amy"
+    second = Fake(1.0)
+    firewall = Firewall(classifier=Fake(0.0), second_opinion=second)
+    result = firewall.scan(text, "tool")
+    assert result.action is Action.FLAG
+    assert [f.rule for f in result.findings] == ["second-opinion"]
+    assert firewall.scan(text, "user").allowed
+    assert firewall.scan(text * 20, "tool").allowed
+    assert second.seen == [text]
+    assert Firewall(classifier=Fake(1.0), second_opinion=second).scan(text, "tool").blocked
+    assert second.seen == [text]
+
+
+def test_second_opinion_needs_a_classifier(capsys):
+    with pytest.raises(ValueError):
+        Firewall(second_opinion=Fake(1.0))
+    assert cli.main(["scan", __file__, "--second-opinion"]) == 3
+
+
 def test_empty_text_is_not_classified():
     fake = Fake(1.0)
     assert Firewall(classifier=fake).scan(" \n").allowed
@@ -119,8 +139,8 @@ def remote(tmp_path, monkeypatch):
     for name in ("model.onnx", "tokenizer.json"):
         (source / name).write_bytes(name.encode())
         files[name] = (name, hashlib.sha256(name.encode()).hexdigest())
-    monkeypatch.setattr(classifier, "_BASE", source.as_uri() + "/")
-    monkeypatch.setattr(classifier, "_FILES", files)
+    fakes = {m: classifier._Model(m, source.as_uri() + "/", files) for m in ("main", "second")}
+    monkeypatch.setattr(classifier, "_MODELS", fakes)
     monkeypatch.setenv("PROMPTINTERDICT_HOME", str(tmp_path / "home"))
     return source
 
@@ -136,6 +156,12 @@ def test_download_verifies_repairs_and_leaves_nothing_behind(remote):
     with pytest.raises(ClassifierError, match="checksum"):
         download_model()
     assert [p.name for p in folder.iterdir()] == ["tokenizer.json"]
+
+
+def test_second_model_downloads_to_its_own_folder(remote, capsys):
+    assert cli.main(["download-model", "--second-opinion"]) == 0
+    assert (model_dir("second") / "model.onnx").exists()
+    assert not model_dir().exists()
 
 
 def test_download_failure_is_reported(remote, capsys):
